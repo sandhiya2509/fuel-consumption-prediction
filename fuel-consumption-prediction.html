@@ -1,0 +1,364 @@
+!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fuel Consumption Prediction</title>
+<style>
+  :root{
+    --asphalt:#14171c;
+    --panel:#1c2129;
+    --panel-line:#2a303b;
+    --gauge-amber:#ffb454;
+    --gauge-red:#ff5d5d;
+    --gauge-green:#5fd68a;
+    --ink:#e8eaed;
+    --ink-dim:#8891a0;
+    --mono: 'Courier New', Courier, monospace;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 50% -10%, #232a35 0%, var(--asphalt) 55%);
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-radius:14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    width:100%;
+  }
+
+  #login-screen{
+    max-width:380px;
+    padding:36px 32px 32px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:6px;
+  }
+  .brand .dial{
+    width:34px; height:34px; border-radius:50%;
+    border:3px solid var(--gauge-amber);
+    position:relative;
+    flex-shrink:0;
+  }
+  .brand .dial::after{
+    content:"";
+    position:absolute;
+    top:50%; left:50%;
+    width:2px; height:12px;
+    background:var(--gauge-amber);
+    transform-origin:bottom center;
+    transform: translate(-50%,-100%) rotate(35deg);
+  }
+  .brand h1{
+    font-size:1.05rem;
+    letter-spacing:0.06em;
+    margin:0;
+    text-transform:uppercase;
+    color:var(--ink);
+  }
+  .subhead{
+    color:var(--ink-dim);
+    font-size:0.85rem;
+    margin:0 0 26px;
+  }
+
+  label{
+    display:block;
+    font-size:0.72rem;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+    margin-bottom:6px;
+  }
+  input[type="text"], input[type="password"]{
+    width:100%;
+    background:#12151b;
+    border:1px solid var(--panel-line);
+    border-radius:8px;
+    padding:11px 12px;
+    color:var(--ink);
+    font-size:0.95rem;
+    margin-bottom:18px;
+    outline:none;
+    transition:border-color .15s;
+  }
+  input[type="text"]:focus, input[type="password"]:focus{
+    border-color:var(--gauge-amber);
+  }
+
+  button{
+    cursor:pointer;
+    border:none;
+    font-weight:600;
+    letter-spacing:0.03em;
+  }
+  .btn-primary{
+    width:100%;
+    background:var(--gauge-amber);
+    color:#1a1408;
+    padding:12px;
+    border-radius:8px;
+    font-size:0.95rem;
+    transition:filter .15s, transform .1s;
+  }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-primary:active{ transform:scale(0.99); }
+
+  #login-error{
+    color:var(--gauge-red);
+    font-size:0.82rem;
+    margin:-8px 0 14px;
+    min-height:1em;
+  }
+
+  .demo-creds{
+    margin-top:22px;
+    padding-top:16px;
+    border-top:1px solid var(--panel-line);
+    font-size:0.78rem;
+    color:var(--ink-dim);
+    line-height:1.6;
+  }
+  .demo-creds code{
+    background:#12151b;
+    padding:1px 6px;
+    border-radius:4px;
+    color:var(--gauge-amber);
+    font-family:var(--mono);
+  }
+
+  #dashboard{
+    max-width:480px;
+    padding:30px 30px 34px;
+    display:none;
+  }
+  .dash-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:22px;
+  }
+  .dash-top .welcome{ font-size:0.85rem; color:var(--ink-dim); }
+  .dash-top .welcome b{ color:var(--ink); }
+  .btn-logout{
+    background:transparent;
+    border:1px solid var(--panel-line);
+    color:var(--ink-dim);
+    padding:7px 14px;
+    border-radius:7px;
+    font-size:0.78rem;
+  }
+  .btn-logout:hover{ border-color:var(--gauge-red); color:var(--gauge-red); }
+
+  .field-row{ margin-bottom:20px; }
+  .field-row .value{
+    float:right;
+    font-family:var(--mono);
+    color:var(--gauge-amber);
+  }
+  input[type="range"]{
+    width:100%;
+    accent-color:var(--gauge-amber);
+  }
+  select{
+    width:100%;
+    background:#12151b;
+    border:1px solid var(--panel-line);
+    color:var(--ink);
+    padding:10px;
+    border-radius:8px;
+    font-size:0.9rem;
+  }
+
+  .gauge-wrap{
+    margin:28px 0 10px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  svg#gauge{ overflow:visible; }
+  .gauge-reading{
+    text-align:center;
+    margin-top:-6px;
+  }
+  .gauge-reading .num{
+    font-family:var(--mono);
+    font-size:2.1rem;
+    color:var(--ink);
+  }
+  .gauge-reading .unit{
+    font-size:0.8rem;
+    color:var(--ink-dim);
+    letter-spacing:0.05em;
+  }
+
+  .footnote{
+    text-align:center;
+    color:var(--ink-dim);
+    font-size:0.75rem;
+    margin-top:22px;
+    line-height:1.5;
+  }
+</style>
+</head>
+<body>
+
+  <div id="login-screen" class="panel">
+    <div class="brand">
+      <div class="dial"></div>
+      <h1>Fuel Consumption Prediction</h1>
+    </div>
+    <p class="subhead">Sign in to estimate a vehicle's fuel consumption.</p>
+
+    <label for="username">Username</label>
+    <input type="text" id="username" autocomplete="username" placeholder="admin">
+
+    <label for="password">Password</label>
+    <input type="password" id="password" autocomplete="current-password" placeholder="••••••••">
+
+    <div id="login-error"></div>
+
+    <button class="btn-primary" onclick="attemptLogin()">Log in</button>
+
+    <div class="demo-creds">
+      Demo credentials:<br>
+      <code>admin / admin123</code> or <code>guest / guest123</code>
+    </div>
+  </div>
+
+  <div id="dashboard" class="panel">
+    <div class="dash-top">
+      <div class="welcome">Welcome, <b id="welcome-name">driver</b></div>
+      <button class="btn-logout" onclick="logout()">Log out</button>
+    </div>
+
+    <div class="field-row">
+      <label>Engine size (litres) <span class="value" id="engine-val">2.0</span></label>
+      <input type="range" id="engine-size" min="1.0" max="8.0" step="0.1" value="2.0" oninput="updatePrediction()">
+    </div>
+
+    <div class="field-row">
+      <label>Number of cylinders</label>
+      <select id="cylinders" onchange="updatePrediction()">
+        <option value="3">3</option>
+        <option value="4" selected>4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="8">8</option>
+        <option value="10">10</option>
+        <option value="12">12</option>
+      </select>
+    </div>
+
+    <div class="gauge-wrap">
+      <svg id="gauge" width="240" height="140" viewBox="0 0 240 140">
+        <path d="M 20 120 A 100 100 0 0 1 220 120" fill="none" stroke="#2a303b" stroke-width="14" stroke-linecap="round"/>
+        <path id="gauge-fill" d="M 20 120 A 100 100 0 0 1 220 120" fill="none" stroke="url(#gaugeGrad)" stroke-width="14" stroke-linecap="round"
+              stroke-dasharray="314" stroke-dashoffset="314"/>
+        <defs>
+          <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#5fd68a"/>
+            <stop offset="55%" stop-color="#ffb454"/>
+            <stop offset="100%" stop-color="#ff5d5d"/>
+          </linearGradient>
+        </defs>
+        <line id="needle" x1="120" y1="120" x2="120" y2="35" stroke="#e8eaed" stroke-width="3" stroke-linecap="round"
+              transform="rotate(-90 120 120)"/>
+        <circle cx="120" cy="120" r="6" fill="#e8eaed"/>
+      </svg>
+      <div class="gauge-reading">
+        <span class="num" id="prediction-num">--</span>
+        <div class="unit">L / 100 KM (COMBINED)</div>
+      </div>
+    </div>
+
+    <div class="footnote">
+      Estimate from a linear regression model trained on engine size &amp;
+      cylinder count. For learning purposes only.
+    </div>
+  </div>
+
+<script>
+  const USERS = {
+    "admin": "admin123",
+    "guest": "guest123"
+  };
+
+  function attemptLogin(){
+    const u = document.getElementById('username').value.trim();
+    const p = document.getElementById('password').value;
+    const errorBox = document.getElementById('login-error');
+
+    if (USERS[u] && USERS[u] === p){
+      errorBox.textContent = '';
+      document.getElementById('welcome-name').textContent = u;
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      updatePrediction();
+    } else {
+      errorBox.textContent = 'Invalid username or password.';
+    }
+  }
+
+  function logout(){
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'block';
+    document.getElementById('username').value = '';
+    document.getElementById('password').value = '';
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && document.getElementById('login-screen').style.display !== 'none'){
+      attemptLogin();
+    }
+  });
+
+  const MODEL = {
+    intercept: 4.621,
+    coefEngine: 1.4106,
+    coefCylinders: 0.3008
+  };
+
+  function predictFuelConsumption(engineSize, cylinders){
+    return MODEL.intercept + (engineSize * MODEL.coefEngine) + (cylinders * MODEL.coefCylinders);
+  }
+
+  function updatePrediction(){
+    const engineSize = parseFloat(document.getElementById('engine-size').value);
+    const cylinders = parseInt(document.getElementById('cylinders').value, 10);
+
+    document.getElementById('engine-val').textContent = engineSize.toFixed(1);
+
+    const prediction = predictFuelConsumption(engineSize, cylinders);
+    document.getElementById('prediction-num').textContent = prediction.toFixed(2);
+
+    const minVal = 5, maxVal = 25;
+    const clamped = Math.max(minVal, Math.min(maxVal, prediction));
+    const pct = (clamped - minVal) / (maxVal - minVal);
+
+    const angle = -90 + (pct * 180);
+    document.getElementById('needle').setAttribute('transform', `rotate(${angle} 120 120)`);
+
+    const arcLength = 314;
+    const offset = arcLength - (pct * arcLength);
+    document.getElementById('gauge-fill').setAttribute('stroke-dashoffset', offset);
+  }
+</script>
+</body>
+</html>
